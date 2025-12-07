@@ -86,7 +86,7 @@ def detection():
     # 初始化并配置sensor
     sensor = Sensor()
     sensor.reset()
-    sensor.set_hmirror(True)
+    sensor.set_hmirror(False)
     sensor.set_vflip(True)
     sensor.set_framesize(width = DISPLAY_WIDTH, height = DISPLAY_HEIGHT)
     sensor.set_pixformat(PIXEL_FORMAT_YUV_SEMIPLANAR_420)
