@@ -103,7 +103,7 @@ def detection():
     fpioa = FPIOA()
     fpioa.set_function(32, fpioa.UART3_TXD)
     fpioa.set_function(33, fpioa.UART3_RXD)
-    uart = UART(UART.UART3, baudrate=115200)
+    uart = UART(UART.UART3, baudrate=9600)
 
     MediaManager.init()
     sensor.run()
