@@ -1,0 +1,74 @@
+# Hello World Example
+#
+# Welcome to the OpenMV IDE! Click on the green run arrow button below to run the script!
+
+import sensor, image, time
+
+sensor.reset()  # Reset and initialize the sensor.
+sensor.set_pixformat(sensor.RGB565)  # Set pixel format to RGB565 (or GRAYSCALE)
+sensor.set_framesize(sensor.QVGA)  # Set frame size to QVGA (320x240)
+sensor.skip_frames(time=2000)  # Wait for settings take effect.
+clock = time.clock()  # Create a clock object to track the FPS.
+
+uart = UART(3, 115200, timeout_char=1000)
+black_threshold = [(0, 30, -20, 20, -20, 20)]#胶带
+
+def draw_line(img, x0, y0, x1, y1, step=1):
+    """计算两点组成的线段中每个点的坐标，可以优化只计算1/6，1/2，5/6几个点（为了绘制线所以全计算了）"""
+    points = []
+    if x0 == x1:
+        for y in range(min(y0, y1), max(y0, y1)+1):
+            points.append((x0, y))
+    elif y0 == y1:
+        for x in range(min(x0, x1), max(x0, x1)+1):
+            points.append((x, y0))
+    else:
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        if dx > dy :
+            k = (y1 - y0) / (x1 - x0)
+            b = y0 - k * x0
+            if x0 > x1:
+                for x in range(x1, x0+1, step):
+                    y = int(k * x + b)
+                    points.append((x, y))
+            elif x0 < x1:
+                for x in range(x0, x1+1, step):
+                    y = int(k * x + b)
+                    points.append((x, y))
+#            points = sorted(points, key=lambda point: point[0])
+        else:
+            k = (x1 - x0) / (y1 - y0)
+            b = x0 - k * y0
+            if y0 > y1:
+                for y in range(y1, y0+1, step):
+                    x = int(k * y + b)
+                    points.append((x, y))
+            elif y0 < y1:
+                for y in range(y0, y1+1, step):
+                    x = int(k * y + b)
+                    points.append((x, y))
+#            points = sorted(points, key=lambda point: point[1])
+    for point in points:
+        img.set_pixel(point[0], point[1], (255, 0, 255))
+    return points
+
+
+while True:
+    img = sensor.snapshot()
+    imgs = img.copy()
+    binary = imgs.binary(black_threshold)
+    binary = binary.close(3)  # 去噪
+    rects = binary.find_rects(threshold=10000)
+    for r in rects:
+        img.draw_rectangle(r.rect(), color=(255, 255, 0))  # 黄色矩形框
+
+        # 获取矩形四个角点
+        corners = r.corners()
+
+        # 用 draw_line 画出四边
+        a1 = draw_line(img, *corners[0], *corners[3])  # 左边
+        a2 = draw_line(img, *corners[3], *corners[2])  # 下边
+        a3 = draw_line(img, *corners[2], *corners[1])  # 右边
+        a4 = draw_line(img, *corners[1], *corners[0])  # 上边
+
